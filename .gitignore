@@ -18,6 +18,7 @@ dist-ssr
 public/.config.json
 api/.config.json
 api/.config.live.json
+CLAUDE.md
 
 # Production data dumps (contain real user emails and password hashes)
 /data
