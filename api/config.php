@@ -46,8 +46,17 @@ define('UPLOAD_DIR', $_cfg['upload_dir'] ?? dirname(__DIR__) . DIRECTORY_SEPARAT
  */
 define('UPLOAD_URL_PREFIX', $_cfg['upload_url_prefix'] ?? '/images/');
 
-/** Auth token lifetime in hours */
+/** Auth token (JWT) lifetime in hours */
 define('TOKEN_EXPIRY_HOURS', (int) ($_cfg['token_expiry_hours'] ?? 24));
+
+/** HMAC signing secret for JWTs — must be set in .config.json, never committed */
+define('JWT_SECRET', $_cfg['jwt_secret'] ?? '');
+if (JWT_SECRET === '') {
+    http_response_code(500);
+    header('Content-Type: application/json; charset=UTF-8');
+    echo json_encode(['error' => 'jwt_secret is missing from api/.config.json.']);
+    exit;
+}
 
 unset($_cfgFile, $_cfg);
 

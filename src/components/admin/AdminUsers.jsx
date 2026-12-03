@@ -5,6 +5,7 @@
  */
 import { useState, useEffect } from 'react';
 import client from '../../api/client';
+import PasswordInput from './PasswordInput';
 
 const EMPTY_FORM = {
   username:         '',
@@ -101,13 +102,13 @@ export default function AdminUsers({ currentUser }) {
             </div>
             <div className="form-group">
               <label>Password <span style={{ color: 'var(--red)' }}>*</span></label>
-              <input type="password" required minLength={8} value={form.password}
+              <PasswordInput required minLength={8} value={form.password}
                 onChange={e => field('password', e)} />
               <p className="form-hint">Minimum 8 characters</p>
             </div>
             <div className="form-group">
               <label>Confirm Password <span style={{ color: 'var(--red)' }}>*</span></label>
-              <input type="password" required value={form.confirm} onChange={e => field('confirm', e)} />
+              <PasswordInput required value={form.confirm} onChange={e => field('confirm', e)} />
             </div>
 
             <hr style={{ margin: '20px 0', border: 'none', borderTop: 'var(--border)' }} />

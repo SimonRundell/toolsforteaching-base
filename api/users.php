@@ -7,10 +7,9 @@
  *
  * @license CC BY-NC-SA 4.0
  */
-require_once 'config.php';
-require_once 'helpers.php';
-
-cors();
+require_once __DIR__ . '/cors.php';
+require_once __DIR__ . '/config.php';
+require_once __DIR__ . '/helpers.php';
 
 $user   = requireAuth();
 $db     = getDB();
@@ -20,7 +19,7 @@ $method = $_SERVER['REQUEST_METHOD'];
 if ($method === 'GET') {
     $stmt = $db->prepare(
         'SELECT id, username, email, github_url_stub, buymeacoffee_url, college_email
-         FROM users WHERE id = ?'
+         FROM tft_users WHERE id = ?'
     );
     $stmt->execute([$user['id']]);
     jsonResponse($stmt->fetch());
@@ -39,12 +38,12 @@ if ($method === 'PUT') {
             errorResponse('Current password is incorrect', 401);
         }
         $hash = password_hash($data['new_password'], PASSWORD_DEFAULT);
-        $db->prepare('UPDATE users SET password_hash = ? WHERE id = ?')
+        $db->prepare('UPDATE tft_users SET password_hash = ? WHERE id = ?')
            ->execute([$hash, $user['id']]);
     }
 
     $stmt = $db->prepare(
-        'UPDATE users SET email=?, github_url_stub=?, buymeacoffee_url=?, college_email=?
+        'UPDATE tft_users SET email=?, github_url_stub=?, buymeacoffee_url=?, college_email=?
          WHERE id=?'
     );
     $stmt->execute([
@@ -57,7 +56,7 @@ if ($method === 'PUT') {
 
     $stmt2 = $db->prepare(
         'SELECT id, username, email, github_url_stub, buymeacoffee_url, college_email
-         FROM users WHERE id = ?'
+         FROM tft_users WHERE id = ?'
     );
     $stmt2->execute([$user['id']]);
     jsonResponse($stmt2->fetch());

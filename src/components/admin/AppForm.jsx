@@ -3,42 +3,43 @@
  * Handles image upload via /api/upload.php.
  * @license CC BY-NC-SA 4.0
  */
-import { useState, useRef, useEffect } from 'react';
+import { useState, useRef, useEffect, useMemo } from 'react';
 import client from '../../api/client';
 import RichTextEditor from './RichTextEditor';
-
-const BADGE_PRESETS = [
-  { label: 'PYTHON',      bg: '#4B8BBE', fg: '#FFFF00' },
-  { label: 'AGILE',       bg: '#FFFF80', fg: '#1a1a2e' },
-  { label: 'TERMINAL',    bg: '#1a1a2e', fg: '#74c69d' },
-  { label: 'SQL',         bg: '#a8dadc', fg: '#1a1a2e' },
-  { label: 'CYBER',       bg: '#e63946', fg: '#ffffff' },
-  { label: 'NETWORKING',  bg: '#c77dff', fg: '#1a1a2e' },
-  { label: 'REVISION',    bg: '#fb923c', fg: '#1a1a2e' },
-  { label: 'TESTING',     bg: '#ffc5d3', fg: '#1a1a2e' },
-  { label: 'HARDWARE',    bg: '#a8dadc', fg: '#1a1a2e' },
-  { label: 'WEB DEV',     bg: '#74c69d', fg: '#1a1a2e' },
-  { label: 'CRYPTO',      bg: '#1a1a2e', fg: '#a9dd15' },
-];
+import { useCategories } from '../../hooks/useCategories';
 
 const EMPTY = {
   app_key: '', title: '', description: '', image_path: '', image_alt: '',
   badge: '', badge_class: '', badge_bg: '', badge_fg: '',
   launch_url: '', github_url: '',
-  more_info_title: '', more_info_body: '', sort_order: 0, active: 1,
+  more_info_title: 'MORE INFO', more_info_body: '', sort_order: 0, active: 1,
   author_id: 0,
+  category_ids: [],
 };
 
 /**
- * @param {{ app: Object|null, onSave: Function, onCancel: Function, user: Object }} props
+ * @param {{ app: Object|null, onSave: Function, onCancel: Function }} props
  */
-export default function AppForm({ app, onSave, onCancel, user }) {
-  const [form,     setForm]     = useState(app ? { ...EMPTY, ...app } : { ...EMPTY });
+export default function AppForm({ app, onSave, onCancel }) {
+  const [form,     setForm]     = useState(app
+    ? { ...EMPTY, ...app, more_info_title: 'MORE INFO', category_ids: (app.categories ?? []).map(c => c.id) }
+    : { ...EMPTY });
   const [error,    setError]    = useState('');
   const [saving,   setSaving]   = useState(false);
   const [uploading,setUploading]= useState(false);
   const [users,    setUsers]    = useState([]);
   const fileRef                 = useRef();
+  const { categories } = useCategories();
+  const selectedCategoryIds = useMemo(() => new Set(form.category_ids), [form.category_ids]);
+
+  const toggleCategory = (id) => {
+    setForm(f => ({
+      ...f,
+      category_ids: f.category_ids.includes(id)
+        ? f.category_ids.filter(c => c !== id)
+        : [...f.category_ids, id],
+    }));
+  };
 
   useEffect(() => {
     client.get('/admin_users.php').then(({ data }) => setUsers(data)).catch(() => {});
@@ -85,16 +86,6 @@ export default function AppForm({ app, onSave, onCancel, user }) {
     }
   };
 
-  /* Pre-fill github URL prefix from user stub when key is entered */
-  const handleKeyBlur = () => {
-    if (!form.github_url && user?.github_url_stub) {
-      set('github_url', `https://github.com/${user.github_url_stub}/`);
-    }
-    if (!form.more_info_title && form.title) {
-      set('more_info_title', `${form.title} - More info`);
-    }
-  };
-
   return (
     <form className="admin-form" onSubmit={handleSubmit}>
       <div className="form-row">
@@ -102,7 +93,6 @@ export default function AppForm({ app, onSave, onCancel, user }) {
           <label>App Key *</label>
           <input required value={form.app_key}
             onChange={e => set('app_key', e.target.value)}
-            onBlur={handleKeyBlur}
             placeholder="e.g. think2code"
           />
           <p className="form-hint">Unique slug — lowercase, no spaces</p>
@@ -137,66 +127,64 @@ export default function AppForm({ app, onSave, onCancel, user }) {
       </div>
 
       <div className="form-group">
-        <label>Badge Text</label>
-        <input value={form.badge} onChange={e => set('badge', e.target.value.toUpperCase())} placeholder="e.g. PYTHON" />
+        <label>Badge</label>
+        <select
+          value={categories.find(c => c.name === form.badge)?.id ?? ''}
+          onChange={e => {
+            const cat = categories.find(c => c.id === parseInt(e.target.value));
+            setForm(f => ({
+              ...f,
+              badge: cat ? cat.name : '',
+              badge_bg: cat ? cat.colour_bg : '',
+              badge_fg: cat ? cat.colour_fg : '',
+            }));
+          }}
+        >
+          <option value="">— No badge —</option>
+          {categories.map(cat => (
+            <option key={cat.id} value={cat.id}>{cat.name}</option>
+          ))}
+        </select>
+        <p className="form-hint">Badge text and colour come from the chosen category.</p>
       </div>
 
       {form.badge && (
         <div className="badge-preview-row">
           <span className="badge-preview-label">Preview:</span>
-          <span
-            className={`tool-badge ${form.badge_bg ? '' : (form.badge_class || '')}`}
-            style={form.badge_bg ? { background: form.badge_bg, color: form.badge_fg || '#ffffff' } : {}}
-          >
+          <span className="tool-badge" style={{ background: form.badge_bg, color: form.badge_fg }}>
             {form.badge}
           </span>
         </div>
       )}
 
       <div className="form-group">
-        <label>Badge Colour</label>
-        <div className="badge-presets">
-          {BADGE_PRESETS.map(p => (
-            <button
-              key={p.label}
-              type="button"
-              title={p.label}
-              className={`badge-preset${form.badge_bg === p.bg && form.badge_fg === p.fg ? ' selected' : ''}`}
-              style={{ background: p.bg, color: p.fg }}
-              onClick={() => setForm(f => ({ ...f, badge_bg: p.bg, badge_fg: p.fg }))}
-            >
-              {p.label}
-            </button>
-          ))}
-        </div>
-        <div className="badge-color-row">
-          <div className="badge-color-picker">
-            <label>BG</label>
-            <input
-              type="color"
-              value={form.badge_bg || '#4B8BBE'}
-              onChange={e => setForm(f => ({ ...f, badge_bg: e.target.value }))}
-            />
+        <fieldset>
+          <legend>Categories</legend>
+          <div className="badge-presets">
+            {categories.map(cat => {
+              const selected = selectedCategoryIds.has(cat.id);
+              return (
+                <button
+                  key={cat.id}
+                  type="button"
+                  title={cat.name}
+                  aria-pressed={selected}
+                  className={`badge-preset${selected ? ' selected' : ''}`}
+                  style={{ background: cat.colour_bg, color: cat.colour_fg }}
+                  onClick={() => toggleCategory(cat.id)}
+                >
+                  {cat.name}
+                </button>
+              );
+            })}
+            {categories.length === 0 && (
+              <p className="form-hint">No categories yet — add some in the Categories tab.</p>
+            )}
           </div>
-          <div className="badge-color-picker">
-            <label>Text</label>
-            <input
-              type="color"
-              value={form.badge_fg || '#ffffff'}
-              onChange={e => setForm(f => ({ ...f, badge_fg: e.target.value }))}
-            />
-          </div>
-          {form.badge_bg && (
-            <button
-              type="button"
-              className="btn btn-secondary btn-sm"
-              onClick={() => setForm(f => ({ ...f, badge_bg: '', badge_fg: '' }))}
-            >
-              Clear colour
-            </button>
-          )}
-        </div>
-        <p className="form-hint">Pick a preset or use the colour pickers. Clear to revert to CSS class.</p>
+          <p className="form-hint">
+            Click to toggle. These are the categories shown on the public tool card.
+          </p>
+        </fieldset>
       </div>
 
       <div className="form-group">
@@ -227,13 +215,8 @@ export default function AppForm({ app, onSave, onCancel, user }) {
       <div className="form-group">
         <label>GitHub URL</label>
         <input type="url" value={form.github_url} onChange={e => set('github_url', e.target.value)}
-          placeholder={`https://github.com/${user?.github_url_stub || 'username'}/repo`} />
+          placeholder="https://github.com/…" />
         <p className="form-hint">Leave blank if not on GitHub</p>
-      </div>
-
-      <div className="form-group">
-        <label>More Info Title</label>
-        <input value={form.more_info_title} onChange={e => set('more_info_title', e.target.value)} />
       </div>
 
       <div className="form-group">

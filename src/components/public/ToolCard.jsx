@@ -1,5 +1,7 @@
 /**
- * Individual tool card — matches original card design exactly.
+ * Individual tool card — a category "flag" tag sits on the image (its
+ * primary category), any further categories show as quiet chips under
+ * the title, which carries a short gold underline accent.
  * @license CC BY-NC-SA 4.0
  */
 
@@ -7,28 +9,43 @@
  * @param {{ app: Object, onMoreInfo: Function }} props
  */
 export default function ToolCard({ app, onMoreInfo }) {
+  const [primaryCategory, ...otherCategories] = app.categories ?? [];
+
   return (
     <article className="tool-card">
-      {app.image_path && (
-        <img
-          src={`/${app.image_path}`}
-          alt={app.image_alt || app.title}
-          className="tool-card-image"
-          loading="lazy"
-        />
-      )}
+      <div className={`tool-card-media${app.image_path ? '' : ' tool-card-media--empty'}`}>
+        {app.image_path && (
+          <img
+            src={`/${app.image_path}`}
+            alt={app.image_alt || app.title}
+            className="tool-card-image"
+            loading="lazy"
+          />
+        )}
+        {primaryCategory && (
+          <span
+            className="tool-card-tag"
+            style={{ background: primaryCategory.colour_bg, color: primaryCategory.colour_fg }}
+          >
+            {primaryCategory.name}
+          </span>
+        )}
+      </div>
       <div className="tool-card-content">
-        <div className="tool-card-header">
-          <h3 className="tool-card-title">{app.title}</h3>
-          {app.badge && (
-            <span
-              className={`tool-badge ${app.badge_bg ? '' : (app.badge_class || '')}`}
-              style={app.badge_bg ? { background: app.badge_bg, color: app.badge_fg || '#ffffff' } : {}}
-            >
-              {app.badge}
-            </span>
-          )}
-        </div>
+        <h3 className="tool-card-title">{app.title}</h3>
+        {otherCategories.length > 0 && (
+          <div className="tool-card-badges">
+            {otherCategories.map(cat => (
+              <span
+                key={cat.id}
+                className="tool-badge"
+                style={{ background: cat.colour_bg, color: cat.colour_fg }}
+              >
+                {cat.name}
+              </span>
+            ))}
+          </div>
+        )}
         <p className="tool-card-description">{app.description}</p>
         <div className="tool-card-actions">
           <div className="tool-card-actions-left">
@@ -62,7 +79,7 @@ export default function ToolCard({ app, onMoreInfo }) {
                 href={app.launch_url}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="btn btn-primary"
+                className="btn btn-ink"
               >
                 Launch ↗
               </a>

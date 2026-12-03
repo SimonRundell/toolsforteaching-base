@@ -12,6 +12,7 @@ import Hero          from './components/layout/Hero';
 import Footer        from './components/layout/Footer';
 import ArticlesGrid  from './components/public/ArticlesGrid';
 import ToolsGrid     from './components/public/ToolsGrid';
+import ToolsCatalogue from './components/public/ToolsCatalogue';
 import ContactModal  from './components/public/ContactModal';
 import AdminLogin    from './components/admin/AdminLogin';
 import AdminPanel    from './components/admin/AdminPanel';
@@ -31,6 +32,19 @@ function HomePage() {
       </main>
       <Footer />
       {contactOpen && <ContactModal onClose={() => setContactOpen(false)} />}
+    </div>
+  );
+}
+
+/** Full tools catalogue page — /tools */
+function ToolsPage() {
+  return (
+    <div id="page">
+      <Header />
+      <main>
+        <ToolsCatalogue />
+      </main>
+      <Footer />
     </div>
   );
 }
@@ -65,9 +79,10 @@ export default function App() {
     <>
     <Routes>
       <Route path="/"      element={<HomePage />} />
+      <Route path="/tools" element={<ToolsPage />} />
       <Route path="/admin" element={<AdminRoute />} />
     </Routes>
-    <CMFloatAd color="#797777" bgColor="transparent" />
+    <CMFloatAd color="#797777" bgColor="#000000" />
     </>
   );
 }

@@ -9,7 +9,11 @@ export default function Header() {
   return (
     <header>
       <div className="header-inner">
-        <Link to="/admin" className="header-admin-link">Admin</Link>
+        <Link to="/" className="header-wordmark">Tools for Teaching</Link>
+        <nav className="header-nav">
+          <Link to="/tools" className="header-nav-link">Tools</Link>
+          <Link to="/admin" className="header-admin-link">Admin</Link>
+        </nav>
       </div>
     </header>
   );

@@ -9,10 +9,9 @@
  *
  * @license CC BY-NC-SA 4.0
  */
-require_once 'config.php';
-require_once 'helpers.php';
-
-cors();
+require_once __DIR__ . '/cors.php';
+require_once __DIR__ . '/config.php';
+require_once __DIR__ . '/helpers.php';
 
 $db     = getDB();
 $method = $_SERVER['REQUEST_METHOD'];
@@ -22,7 +21,7 @@ if ($method === 'GET') {
     $admin = getAuthUser();
     $where = $admin ? '1=1' : 'active = 1';
     $stmt  = $db->query(
-        "SELECT * FROM articles WHERE {$where} ORDER BY sort_order ASC, id ASC"
+        "SELECT * FROM tft_articles WHERE {$where} ORDER BY sort_order ASC, id ASC"
     );
     jsonResponse($stmt->fetchAll());
 }
@@ -33,7 +32,7 @@ if ($method === 'POST') {
     $data = getBody();
 
     $stmt = $db->prepare(
-        'INSERT INTO articles
+        'INSERT INTO tft_articles
              (medium_url, title, author_name, description, thumbnail_url, sort_order, author_id)
          VALUES (?,?,?,?,?,?,?)'
     );
@@ -48,7 +47,7 @@ if ($method === 'POST') {
     ]);
 
     $id  = $db->lastInsertId();
-    $row = $db->prepare('SELECT * FROM articles WHERE id = ?');
+    $row = $db->prepare('SELECT * FROM tft_articles WHERE id = ?');
     $row->execute([$id]);
     jsonResponse($row->fetch(), 201);
 }
@@ -61,7 +60,7 @@ if ($method === 'PUT') {
     $data = getBody();
 
     $stmt = $db->prepare(
-        'UPDATE articles SET
+        'UPDATE tft_articles SET
              medium_url=?, title=?, author_name=?, description=?,
              thumbnail_url=?, sort_order=?, active=?
          WHERE id=?'
@@ -77,7 +76,7 @@ if ($method === 'PUT') {
         $id,
     ]);
 
-    $row = $db->prepare('SELECT * FROM articles WHERE id = ?');
+    $row = $db->prepare('SELECT * FROM tft_articles WHERE id = ?');
     $row->execute([$id]);
     jsonResponse($row->fetch());
 }
@@ -87,7 +86,7 @@ if ($method === 'DELETE') {
     requireAuth();
     $id = (int) ($_GET['id'] ?? 0);
     if (!$id) errorResponse('id parameter required');
-    $db->prepare('DELETE FROM articles WHERE id = ?')->execute([$id]);
+    $db->prepare('DELETE FROM tft_articles WHERE id = ?')->execute([$id]);
     jsonResponse(['message' => 'Deleted']);
 }
 
@@ -95,7 +94,7 @@ if ($method === 'DELETE') {
 if ($method === 'PATCH') {
     requireAuth();
     $order = getBody(); // [{id, sort_order}, ...]
-    $stmt  = $db->prepare('UPDATE articles SET sort_order = ? WHERE id = ?');
+    $stmt  = $db->prepare('UPDATE tft_articles SET sort_order = ? WHERE id = ?');
     foreach ($order as $item) {
         $stmt->execute([(int)($item['sort_order'] ?? 0), (int)($item['id'] ?? 0)]);
     }

@@ -1,0 +1,21 @@
+# Never serve the config file if a copy ever ends up at the site root.
+<Files ".config.json">
+  <IfModule mod_authz_core.c>
+    Require all denied
+  </IfModule>
+  <IfModule !mod_authz_core.c>
+    Order allow,deny
+    Deny from all
+  </IfModule>
+</Files>
+
+RewriteEngine On
+
+# Let real files/directories (including /api/*) resolve normally.
+RewriteCond %{REQUEST_FILENAME} -f [OR]
+RewriteCond %{REQUEST_FILENAME} -d
+RewriteRule ^ - [L]
+
+# Everything else falls back to index.html so React Router can handle
+# client-side routes (e.g. a hard refresh).
+RewriteRule ^ index.html [L]

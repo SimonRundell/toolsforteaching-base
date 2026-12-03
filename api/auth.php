@@ -4,16 +4,30 @@
  *
  * POST   /api/auth.php  – Login; returns {token, expires_at, user}
  * GET    /api/auth.php  – Verify current token; returns {user}
- * DELETE /api/auth.php  – Logout (revoke token)
+ * DELETE /api/auth.php  – Logout
+ *
+ * Auth is stateless JWT: there is no server-side token table, so logout
+ * only tells the client to discard its copy. A token remains technically
+ * valid, from the server's point of view, until its own expiry.
  *
  * @license CC BY-NC-SA 4.0
  */
-require_once 'config.php';
-require_once 'helpers.php';
-
-cors();
+require_once __DIR__ . '/cors.php';
+require_once __DIR__ . '/config.php';
+require_once __DIR__ . '/helpers.php';
 
 $method = $_SERVER['REQUEST_METHOD'];
+
+function publicUser(array $user): array {
+    return [
+        'id'               => (int) $user['id'],
+        'username'         => $user['username'],
+        'email'            => $user['email'],
+        'github_url_stub'  => $user['github_url_stub'],
+        'buymeacoffee_url' => $user['buymeacoffee_url'],
+        'college_email'    => $user['college_email'],
+    ];
+}
 
 // ── LOGIN ────────────────────────────────────────────────────
 if ($method === 'POST') {
@@ -26,7 +40,7 @@ if ($method === 'POST') {
     }
 
     $db   = getDB();
-    $stmt = $db->prepare('SELECT * FROM users WHERE username = ?');
+    $stmt = $db->prepare('SELECT * FROM tft_users WHERE username = ?');
     $stmt->execute([$username]);
     $user = $stmt->fetch();
 
@@ -34,50 +48,28 @@ if ($method === 'POST') {
         errorResponse('Invalid credentials', 401);
     }
 
-    // Prune expired tokens and existing tokens for this user
-    $db->prepare('DELETE FROM auth_tokens WHERE user_id = ? OR expires_at < NOW()')->execute([$user['id']]);
-
-    $token   = bin2hex(random_bytes(32));
-    $expiry  = date('Y-m-d H:i:s', time() + TOKEN_EXPIRY_HOURS * 3600);
-
-    $db->prepare('INSERT INTO auth_tokens (user_id, token, expires_at) VALUES (?, ?, ?)')
-       ->execute([$user['id'], $token, $expiry]);
+    $token     = jwtEncode(['sub' => (int) $user['id']]);
+    $expiresAt = date('Y-m-d H:i:s', time() + TOKEN_EXPIRY_HOURS * 3600);
 
     jsonResponse([
         'token'      => $token,
-        'expires_at' => $expiry,
-        'user'       => [
-            'id'               => (int) $user['id'],
-            'username'         => $user['username'],
-            'email'            => $user['email'],
-            'github_url_stub'  => $user['github_url_stub'],
-            'buymeacoffee_url' => $user['buymeacoffee_url'],
-            'college_email'    => $user['college_email'],
-        ],
+        'expires_at' => $expiresAt,
+        'user'       => publicUser($user),
     ]);
 }
 
 // ── VERIFY ───────────────────────────────────────────────────
 if ($method === 'GET') {
     $user = requireAuth();
-    jsonResponse([
-        'user' => [
-            'id'               => (int) $user['id'],
-            'username'         => $user['username'],
-            'email'            => $user['email'],
-            'github_url_stub'  => $user['github_url_stub'],
-            'buymeacoffee_url' => $user['buymeacoffee_url'],
-            'college_email'    => $user['college_email'],
-        ],
-    ]);
+    jsonResponse(['user' => publicUser($user)]);
 }
 
 // ── LOGOUT ───────────────────────────────────────────────────
 if ($method === 'DELETE') {
     requireAuth();
-    $header = $_SERVER['HTTP_AUTHORIZATION'] ?? $_SERVER['REDIRECT_HTTP_AUTHORIZATION'] ?? '';
-    $token  = substr($header, 7);
-    getDB()->prepare('DELETE FROM auth_tokens WHERE token = ?')->execute([$token]);
+    // Stateless JWT: nothing to revoke server-side. The client deletes its
+    // stored token; this endpoint exists so the frontend has a logout call
+    // that behaves the same shape as before.
     jsonResponse(['message' => 'Logged out']);
 }
 

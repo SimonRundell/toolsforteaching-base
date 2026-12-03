@@ -13,7 +13,7 @@ header('Content-Type: text/html; charset=UTF-8');
 
 // Only allow running if no users exist yet
 $db = getDB();
-$count = $db->query('SELECT COUNT(*) FROM users')->fetchColumn();
+$count = $db->query('SELECT COUNT(*) FROM tft_users')->fetchColumn();
 
 if ((int)$count > 0) {
     echo '<h2>Setup already complete.</h2><p>Users exist in the database. Delete this file.</p>';
@@ -27,7 +27,7 @@ $defaultEmail    = 'simon@rundell.org.uk';
 $hash = password_hash($defaultPassword, PASSWORD_DEFAULT);
 
 $db->prepare(
-    'INSERT INTO users (username, email, password_hash, github_url_stub, buymeacoffee_url, college_email)
+    'INSERT INTO tft_users (username, email, password_hash, github_url_stub, buymeacoffee_url, college_email)
      VALUES (?, ?, ?, ?, ?, ?)'
 )->execute([
     $defaultUsername,

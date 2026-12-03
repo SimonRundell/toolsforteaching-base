@@ -4,6 +4,7 @@
  */
 import { useState } from 'react';
 import client from '../../api/client';
+import PasswordInput from './PasswordInput';
 
 /**
  * @param {{ user: Object, onUpdate: Function }} props
@@ -107,17 +108,17 @@ export default function UserSettings({ user, onUpdate }) {
       <form onSubmit={handlePasswordSave}>
         <div className="form-group">
           <label>Current Password</label>
-          <input type="password" required value={pw.current_password}
+          <PasswordInput required value={pw.current_password}
             onChange={e => setPw(p => ({ ...p, current_password: e.target.value }))} />
         </div>
         <div className="form-group">
           <label>New Password</label>
-          <input type="password" required value={pw.new_password}
+          <PasswordInput required value={pw.new_password}
             onChange={e => setPw(p => ({ ...p, new_password: e.target.value }))} />
         </div>
         <div className="form-group">
           <label>Confirm New Password</label>
-          <input type="password" required value={pw.confirm}
+          <PasswordInput required value={pw.confirm}
             onChange={e => setPw(p => ({ ...p, confirm: e.target.value }))} />
         </div>
         <button type="submit" className="btn btn-primary" disabled={saving}>

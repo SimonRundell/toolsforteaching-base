@@ -8,10 +8,9 @@
  *
  * @license CC BY-NC-SA 4.0
  */
-require_once 'config.php';
-require_once 'helpers.php';
-
-cors();
+require_once __DIR__ . '/cors.php';
+require_once __DIR__ . '/config.php';
+require_once __DIR__ . '/helpers.php';
 
 $auth   = requireAuth();
 $db     = getDB();
@@ -21,7 +20,7 @@ $method = $_SERVER['REQUEST_METHOD'];
 if ($method === 'GET') {
     $stmt = $db->query(
         'SELECT id, username, email, github_url_stub, buymeacoffee_url, college_email, created_at
-         FROM users ORDER BY id'
+         FROM tft_users ORDER BY id'
     );
     jsonResponse($stmt->fetchAll());
 }
@@ -43,14 +42,14 @@ if ($method === 'POST') {
         errorResponse('Password must be at least 8 characters');
     }
 
-    $check = $db->prepare('SELECT id FROM users WHERE username = ?');
+    $check = $db->prepare('SELECT id FROM tft_users WHERE username = ?');
     $check->execute([$username]);
     if ($check->fetch()) {
         errorResponse('Username already taken', 409);
     }
 
     $stmt = $db->prepare(
-        'INSERT INTO users (username, email, password_hash, github_url_stub, buymeacoffee_url, college_email)
+        'INSERT INTO tft_users (username, email, password_hash, github_url_stub, buymeacoffee_url, college_email)
          VALUES (?, ?, ?, ?, ?, ?)'
     );
     $stmt->execute([
@@ -65,7 +64,7 @@ if ($method === 'POST') {
     $newId = (int) $db->lastInsertId();
     $row   = $db->prepare(
         'SELECT id, username, email, github_url_stub, buymeacoffee_url, college_email, created_at
-         FROM users WHERE id = ?'
+         FROM tft_users WHERE id = ?'
     );
     $row->execute([$newId]);
     jsonResponse($row->fetch(), 201);
@@ -80,7 +79,7 @@ if ($method === 'DELETE') {
     if ($id === (int) $auth['id']) {
         errorResponse('You cannot delete your own account', 403);
     }
-    $db->prepare('DELETE FROM users WHERE id = ?')->execute([$id]);
+    $db->prepare('DELETE FROM tft_users WHERE id = ?')->execute([$id]);
     jsonResponse(['message' => 'User deleted']);
 }
 

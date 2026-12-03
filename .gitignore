@@ -19,6 +19,9 @@ public/.config.json
 api/.config.json
 api/.config.live.json
 
+# Production data dumps (contain real user emails and password hashes)
+/data
+
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json

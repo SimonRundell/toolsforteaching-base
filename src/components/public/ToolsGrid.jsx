@@ -1,82 +1,92 @@
 /**
- * Grid of tool cards with loading/error states and client-side filtering.
+ * Home-page tools preview — search and category chip filter are
+ * available here too, matching the full /tools catalogue. With no
+ * filter active, it shows the first page of tools in sort order (the
+ * "featured" set) with a link through to the full catalogue; the moment
+ * a search or category filter is applied, it shows every matching tool
+ * instead of the capped preview.
  * @license CC BY-NC-SA 4.0
  */
-import { useState, useMemo } from 'react';
+import { useState, useEffect, useMemo } from 'react';
+import { Link } from 'react-router-dom';
 import ToolCard from './ToolCard';
+import ToolFilterBar from './ToolFilterBar';
 import MoreInfoModal from './MoreInfoModal';
 import { useApps } from '../../hooks/useApps';
 
-const stripHtml = (html) => html ? html.replace(/<[^>]+>/g, ' ') : '';
+const FEATURED_COUNT = 8;
+const SEARCH_DEBOUNCE_MS = 350;
 
 export default function ToolsGrid() {
-  const { apps, loading, error } = useApps();
-  const [selected,     setSelected]     = useState(null);
-  const [search,       setSearch]       = useState('');
-  const [badgeFilter,  setBadgeFilter]  = useState('All');
+  const [selected, setSelected] = useState(null);
+  const [selectedSlug, setSelectedSlug] = useState('');
 
-  const badges = useMemo(
-    () => ['All', ...Array.from(new Set(apps.filter(a => a.badge).map(a => a.badge.toUpperCase())))],
-    [apps]
-  );
+  const [searchInput, setSearchInput] = useState('');
+  const [search, setSearch] = useState('');
+  useEffect(() => {
+    const t = setTimeout(() => setSearch(searchInput), SEARCH_DEBOUNCE_MS);
+    return () => clearTimeout(t);
+  }, [searchInput]);
 
-  const filtered = useMemo(() => {
-    const q = search.trim().toLowerCase();
-    return apps.filter(app => {
-      if (badgeFilter !== 'All' && app.badge.toUpperCase() !== badgeFilter) return false;
-      if (!q) return true;
-      return (
-        app.title.toLowerCase().includes(q) ||
-        app.description.toLowerCase().includes(q) ||
-        stripHtml(app.more_info_body).toLowerCase().includes(q)
-      );
-    });
-  }, [apps, search, badgeFilter]);
+  const isFiltered = Boolean(selectedSlug) || search.trim() !== '';
 
-  const isFiltered = search.trim() !== '' || badgeFilter !== 'All';
+  /** Clicking the already-selected chip clears the filter; clicking any
+   *  other chip replaces the selection — only one area at a time. */
+  const toggleCategory = (slug) => {
+    setSelectedSlug(prev => (prev === slug ? '' : slug));
+  };
+
+  const apiParams = useMemo(() => {
+    if (!isFiltered) {
+      return { page: 1, per_page: FEATURED_COUNT };
+    }
+    const p = {};
+    if (selectedSlug) p.category = selectedSlug;
+    if (search.trim()) p.q = search.trim();
+    return p;
+  }, [isFiltered, selectedSlug, search]);
+
+  const { apps, total, loading, error } = useApps(apiParams);
+
+  const heading = isFiltered ? 'Tools' : 'Featured Tools';
+  const countLabel = loading ? 'Loading…' : `${total} tool${total === 1 ? '' : 's'}`;
+  const subtext = isFiltered
+    ? `${countLabel} — clear the filter to see the featured picks.`
+    : "A sample of what's on offer — browse the full catalogue for everything.";
+  const emptyLabel = isFiltered ? 'No tools match your search.' : 'No tools added yet.';
+  const browseAllLabel = total > FEATURED_COUNT ? `Browse All Tools (${total}) →` : 'Browse All Tools →';
 
   return (
     <section id="tools" className="tools-section">
       <div className="container">
         <div className="section-header">
-          <h2>Tools</h2>
-          <p>Each tool is built to be simple to launch and easy to use during lessons, workshops, or independent study.</p>
+          <h2>{heading}</h2>
+          <p>{subtext}</p>
         </div>
 
-        {!loading && !error && apps.length > 0 && (
-          <div className="tools-filter-bar">
-            <input
-              type="search"
-              placeholder="Search tools…"
-              value={search}
-              onChange={e => setSearch(e.target.value)}
-              aria-label="Search tools"
-            />
-            <select
-              value={badgeFilter}
-              onChange={e => setBadgeFilter(e.target.value)}
-              aria-label="Filter by category"
-            >
-              {badges.map(b => (
-                <option key={b} value={b}>{b === 'All' ? 'All categories' : b}</option>
-              ))}
-            </select>
-          </div>
-        )}
+        <ToolFilterBar
+          search={searchInput}
+          onSearchChange={setSearchInput}
+          selectedSlug={selectedSlug}
+          onToggleCategory={toggleCategory}
+        />
 
         <div className="tools-grid">
           {loading && <p className="loading-state">Loading tools…</p>}
           {error   && <p className="loading-state">Error: {error}</p>}
           {!loading && !error && apps.length === 0 && (
-            <p className="empty-state">No tools added yet.</p>
+            <p className="empty-state">{emptyLabel}</p>
           )}
-          {!loading && !error && isFiltered && filtered.length === 0 && (
-            <p className="empty-state">No tools match your search.</p>
-          )}
-          {filtered.map(app => (
+          {apps.map(app => (
             <ToolCard key={app.id} app={app} onMoreInfo={setSelected} />
           ))}
         </div>
+
+        {!loading && !error && !isFiltered && total > 0 && (
+          <div className="tools-browse-all">
+            <Link to="/tools" className="btn btn-primary">{browseAllLabel}</Link>
+          </div>
+        )}
       </div>
 
       {selected && (

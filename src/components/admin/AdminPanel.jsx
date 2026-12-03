@@ -10,9 +10,11 @@ import AppForm from './AppForm';
 import ArticleForm from './ArticleForm';
 import UserSettings from './UserSettings';
 import AdminUsers from './AdminUsers';
+import CategoriesManager from './CategoriesManager';
+import AdminToolCard from './AdminToolCard';
 import { useDragSort } from '../../hooks/useDragSort';
 
-const TABS = ['Tools', 'Articles', 'Users', 'Settings'];
+const TABS = ['Tools', 'Categories', 'Articles', 'Users', 'Settings'];
 
 /**
  * @param {{ user: Object, onLogout: Function, onUpdateUser: Function }} props
@@ -25,6 +27,7 @@ export default function AdminPanel({ user, onLogout, onUpdateUser }) {
   const [editingArt,  setEditingArt]  = useState(null);
   const [loading,     setLoading]     = useState(false);
   const [deleteConfirm, setDeleteConfirm] = useState(null); // { type, id }
+  const [toolsView,  setToolsView]    = useState('table'); // 'table' | 'cards'
 
   const reorderApps = useCallback(async (reordered) => {
     const ordered = reordered.map((a, i) => ({ ...a, sort_order: i + 1 }));
@@ -124,7 +127,6 @@ export default function AdminPanel({ user, onLogout, onUpdateUser }) {
                 </div>
                 <AppForm
                   app={editingApp || null}
-                  user={user}
                   onSave={(saved) => {
                     setApps(prev => {
                       const exists = prev.find(a => a.id === saved.id);
@@ -139,12 +141,51 @@ export default function AdminPanel({ user, onLogout, onUpdateUser }) {
               <>
                 <div className="admin-section-header">
                   <h2>Tools ({apps.length})</h2>
-                  <button className="btn btn-primary btn-sm" onClick={() => setEditingApp(false)}>
-                    + Add Tool
-                  </button>
+                  <div className="admin-section-header-actions">
+                    <div className="view-toggle" role="group" aria-label="Tools view">
+                      <button
+                        type="button"
+                        className={`view-toggle-btn${toolsView === 'table' ? ' active' : ''}`}
+                        aria-pressed={toolsView === 'table'}
+                        onClick={() => setToolsView('table')}
+                      >
+                        Table
+                      </button>
+                      <button
+                        type="button"
+                        className={`view-toggle-btn${toolsView === 'cards' ? ' active' : ''}`}
+                        aria-pressed={toolsView === 'cards'}
+                        onClick={() => setToolsView('cards')}
+                      >
+                        Cards
+                      </button>
+                    </div>
+                    <button className="btn btn-primary btn-sm" onClick={() => setEditingApp(false)}>
+                      + Add Tool
+                    </button>
+                  </div>
                 </div>
                 {loading ? (
                   <p className="loading-state">Loading…</p>
+                ) : apps.length === 0 ? (
+                  <p className="empty-state">No tools yet — click Add Tool to get started.</p>
+                ) : toolsView === 'cards' ? (
+                  <div className="admin-tool-card-grid">
+                    {apps.map((app, i) => (
+                      <AdminToolCard
+                        key={app.id}
+                        app={app}
+                        dragProps={appDrag.dragProps(i)}
+                        dragOver={appDrag.overIdx === i}
+                        deleting={deleteConfirm?.type === 'app' && deleteConfirm.id === app.id}
+                        onEdit={setEditingApp}
+                        onToggleActive={handleToggleApp}
+                        onDeleteClick={(id) => setDeleteConfirm({ type: 'app', id })}
+                        onDeleteConfirm={handleDeleteApp}
+                        onDeleteCancel={() => setDeleteConfirm(null)}
+                      />
+                    ))}
+                  </div>
                 ) : (
                   <div style={{ overflowX: 'auto' }}>
                     <table className="admin-table">
@@ -221,11 +262,6 @@ export default function AdminPanel({ user, onLogout, onUpdateUser }) {
                             </td>
                           </tr>
                         ))}
-                        {apps.length === 0 && (
-                          <tr><td colSpan={7} style={{ textAlign: 'center', padding: '24px', color: 'var(--text-muted)' }}>
-                            No tools yet — click Add Tool to get started.
-                          </td></tr>
-                        )}
                       </tbody>
                     </table>
                   </div>
@@ -234,6 +270,9 @@ export default function AdminPanel({ user, onLogout, onUpdateUser }) {
             )}
           </>
         )}
+
+        {/* ── CATEGORIES TAB ───────────────────────────────────────── */}
+        {tab === 'Categories' && <CategoriesManager />}
 
         {/* ── ARTICLES TAB ─────────────────────────────────────────── */}
         {tab === 'Articles' && (

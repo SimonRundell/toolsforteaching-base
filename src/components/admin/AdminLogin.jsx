@@ -4,6 +4,7 @@
  */
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
+import PasswordInput from './PasswordInput';
 
 /**
  * @param {{ onLogin: Function }} props
@@ -50,8 +51,8 @@ export default function AdminLogin({ onLogin }) {
             </div>
             <div className="form-group">
               <label htmlFor="password">Password</label>
-              <input
-                id="password" type="password" required
+              <PasswordInput
+                id="password" required
                 value={form.password}
                 onChange={e => setForm(f => ({ ...f, password: e.target.value }))}
               />

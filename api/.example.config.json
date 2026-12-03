@@ -1,9 +1,11 @@
 {
   "db_host":            "localhost",
+  "db_port":            3306,
   "db_name":            "tft_db",
   "db_user":            "YOUR_DB_USERNAME",
   "db_pass":            "YOUR_DB_PASSWORD",
   "db_charset":         "utf8mb4",
+  "jwt_secret":         "GENERATE_WITH_php_-r_echo_bin2hex(random_bytes(32));",
   "token_expiry_hours": 24,
   "web3forms_key":      "YOUR_WEB3FORMS_ACCESS_KEY",
   "upload_dir":         "/absolute/path/to/public_html/images/",

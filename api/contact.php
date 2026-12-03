@@ -7,10 +7,9 @@
  *
  * @license CC BY-NC-SA 4.0
  */
-require_once 'config.php';
-require_once 'helpers.php';
-
-cors();
+require_once __DIR__ . '/cors.php';
+require_once __DIR__ . '/config.php';
+require_once __DIR__ . '/helpers.php';
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     errorResponse('Method not allowed', 405);
